@@ -13,7 +13,7 @@ public class EspacioRequest {
     @Size(min=2,max=100,message = "El nombre debe tener entre 2 y 100 caracteres")
     private String nombreEspacio;
 
-    @NotBlank(message = "La ubicación es obligatorio.")
+    @NotBlank(message = "La ubicación es obligatoria.")
     @Size(max=150,message = "La ubicación no puede superar 150 caracteres")
     private String ubicacion;
 

@@ -7,6 +7,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import org.assertj.core.api.Assert;
 import org.junit.jupiter.api.*;
 
 import java.util.Set;
@@ -38,13 +39,14 @@ class EspacioRequestValidationTest {
     private static Validator validator;
 
     @BeforeAll
-    static void setUpValidator(){
+    static void setUpValidator() {
         validatorFactory = Validation.buildDefaultValidatorFactory();
-        validator=validatorFactory.getValidator();
+        validator = validatorFactory.getValidator();
     }
+
     @AfterAll
-    static void closeValidatorFactory(){
-        if(validatorFactory != null){
+    static void closeValidatorFactory() {
+        if (validatorFactory != null) {
             validatorFactory.close();
         }
     }
@@ -57,7 +59,7 @@ class EspacioRequestValidationTest {
      * el campo que quiere invalidar. Así el test es explícito sobre qué
      * regla está probando.
      */
-    private static EspacioRequest.EspacioRequestBuilder validRequestBuilder(){
+    private static EspacioRequest.EspacioRequestBuilder validRequestBuilder() {
         return EspacioRequest.builder()
                 .nombreEspacio("Sala Principal")
                 .ubicacion("Piso 1")
@@ -66,24 +68,26 @@ class EspacioRequestValidationTest {
                 .activo(true);
     }
 
-    private static Set<String> violationMessages(EspacioRequest request){
+    private static Set<String> violationMessages(EspacioRequest request) {
         return validator.validate(request).stream()
                 .map(ConstraintViolation::getMessage)
                 .collect(Collectors.toSet());
     }
-    private static Set<String> violatedProperties(EspacioRequest request){
+
+    private static Set<String> violatedProperties(EspacioRequest request) {
         return validator.validate(request).stream()
-                .map((v->v.getPropertyPath().toString()))
+                .map((v -> v.getPropertyPath().toString()))
                 .collect(Collectors.toSet());
     }
+
     // =====================================================================
     // Caso feliz
     // =====================================================================
     @Test
     @DisplayName("Un request valido no debe generar violaciones")
-    void shouldHaveNoViolations_whenRequestIsValid(){
+    void shouldHaveNoViolations_whenRequestIsValid() {
 //        Act
-        Set<ConstraintViolation<EspacioRequest>>violations =
+        Set<ConstraintViolation<EspacioRequest>> violations =
                 validator.validate(validRequestBuilder().build());
 //        Assert
         assertThat(violations)
@@ -96,10 +100,10 @@ class EspacioRequestValidationTest {
     // =====================================================================
     @Nested
     @DisplayName("nombreEspacio")
-    class nombreEspacioValidation{
+    class nombreEspacioValidation {
         @Test
         @DisplayName("Debe fallar cuando es nulo")
-        void showFail_WhenNull(){
+        void showFail_WhenNull() {
 //            Arrange
             EspacioRequest request = validRequestBuilder()
                     .nombreEspacio(null)
@@ -112,7 +116,7 @@ class EspacioRequestValidationTest {
 
         @Test
         @DisplayName("Debe fallar cuando este vacio")
-        void shouldFail_whenEmpty(){
+        void shouldFail_whenEmpty() {
 //            Arrange
             EspacioRequest request = validRequestBuilder()
                     .nombreEspacio("")
@@ -125,7 +129,120 @@ class EspacioRequestValidationTest {
                             "El nombre debe tener entre 2 y 100 caracteres"
                     );
         }
-        void shouldFail_when
+
+        @Test
+        @DisplayName("Debe de fallar cuando es solo espacios en blanco")
+        void shouldFail_whenBlank() {
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .nombreEspacio("   ")
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .as("@NoBlack rechaza cadenas de solo espacios")
+                    .contains("El nombre del espacio es obligatorio");
+        }
+
+        @Test
+        @DisplayName("Debe fallar cuando tiene 1 caracter (min=2)")
+        void shouldFail_wheenTooShort() {
+            //            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .nombreEspacio("A")
+                    .build();
+
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("El nombre debe tener entre 2 y 100 caracteres");
+        }
+
+        @Test
+        @DisplayName("Debe fallar cuando tiene 101 caracteres")
+        void shouldFail_whenTooLong(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .nombreEspacio("A".repeat(101))
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("El nombre debe tener entre 2 y 100 caracteres");
+        }
     }
 
+    // =====================================================================
+    // ubicacion
+    // =====================================================================
+
+    @Nested
+    @DisplayName("ubicacion")
+    class UbicacionVlidation{
+        @Test
+        @DisplayName("Debe fallar cuando es nula")
+        void shouldFail_whenNull(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .ubicacion(null)
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .containsExactly("La ubicación es obligatoria.");
+        }
+
+        @Test
+        @DisplayName("Debe fallar cuando este vacia")
+        void shouldFail_whenEmpty(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .ubicacion("")
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("La ubicación es obligatoria.");
+        }
+
+        @Test
+        @DisplayName("Debe fallar cuando es solo espacios en blanco")
+        void shouldFail_whenBlank(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .ubicacion("    ")
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("La ubicación es obligatoria.");
+        }
+
+        @Test
+        @DisplayName("Debe fallar al exceder 150 caracteres")
+        void shouldFail_whenTooLong(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .ubicacion("A".repeat(151))
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("La ubicación no puede superar 150 caracteres");
+        }
+
+        @Test
+        @DisplayName("Debe aceptar exactamente 150 caracteres (borde superior)")
+        void shouldAccept_whenExactly150Chars(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .ubicacion("A".repeat(150))
+                    .build();
+            assertThat(validator.validate(request))
+                    .as("El borde superior del @Size es valido")
+                    .isEmpty();
+        }
+    }
+
+    // =====================================================================
+    // capacidad
+    // =====================================================================
+    @Nested
+    @DisplayName("capacidad")
+    class capacidadValidation{
+
+    }
 }

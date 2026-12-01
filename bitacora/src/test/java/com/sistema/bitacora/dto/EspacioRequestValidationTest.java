@@ -9,6 +9,8 @@ import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import org.assertj.core.api.Assert;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -243,6 +245,42 @@ class EspacioRequestValidationTest {
     @Nested
     @DisplayName("capacidad")
     class capacidadValidation{
+        @Test
+        @DisplayName("Debe fallar cuando es nula")
+        void shouldFail_whenNull(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .capacidad(null)
+                    .build();
+            //        Act - assert
+            assertThat(violationMessages(request))
+                    .containsExactly("La Capacidad es obligatorio.");
+        }
+    }
 
+    @ParameterizedTest(name="capacidad={0} debe fallar (min=1)")
+    @ValueSource(ints={0,-1,-100})
+    @DisplayName("Debe fallar cuando es menor a 1")
+    void shouldFail_whenBelowMin(int capacidadInvalida){
+//        Arrange
+        EspacioRequest request = validRequestBuilder()
+                .capacidad(capacidadInvalida)
+                .build();
+//        Act + Arrange
+        assertThat(violationMessages(request))
+                .contains("La Capacidad debe ser mayor a 0");
+    }
+
+    @ParameterizedTest(name="capacidad={0} debe fallar (max=1000)")
+    @ValueSource(ints={1001,5000})
+    @DisplayName("Debe falar cuando supere 1000")
+    void shouldFail_whenAboveMax(int capacidadInvalida){
+//        Arrange
+        EspacioRequest request = validRequestBuilder()
+                .capacidad(capacidadInvalida)
+                .build();
+//        Act + Assert
+        assertThat(violationMessages(request))
+                .contains("La capacidad no puede superar 1000");
     }
 }

@@ -256,31 +256,164 @@ class EspacioRequestValidationTest {
             assertThat(violationMessages(request))
                     .containsExactly("La Capacidad es obligatorio.");
         }
-    }
 
-    @ParameterizedTest(name="capacidad={0} debe fallar (min=1)")
-    @ValueSource(ints={0,-1,-100})
-    @DisplayName("Debe fallar cuando es menor a 1")
-    void shouldFail_whenBelowMin(int capacidadInvalida){
+        @ParameterizedTest(name="capacidad={0} debe fallar (min=1)")
+        @ValueSource(ints={0,-1,-100})
+        @DisplayName("Debe fallar cuando es menor a 1")
+        void shouldFail_whenBelowMin(int capacidadInvalida){
 //        Arrange
-        EspacioRequest request = validRequestBuilder()
-                .capacidad(capacidadInvalida)
-                .build();
+            EspacioRequest request = validRequestBuilder()
+                    .capacidad(capacidadInvalida)
+                    .build();
 //        Act + Arrange
-        assertThat(violationMessages(request))
-                .contains("La Capacidad debe ser mayor a 0");
+            assertThat(violationMessages(request))
+                    .contains("La Capacidad debe ser mayor a 0");
+        }
+
+        @ParameterizedTest(name="capacidad={0} debe fallar (max=1000)")
+        @ValueSource(ints={1001,5000})
+        @DisplayName("Debe falar cuando supere 1000")
+        void shouldFail_whenAboveMax(int capacidadInvalida){
+//        Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .capacidad(capacidadInvalida)
+                    .build();
+//        Act + Assert
+            assertThat(violationMessages(request))
+                    .contains("La capacidad no puede superar 1000");
+        }
+
+        @Test
+        @DisplayName("Debe aceptar exactamente 1 (borde inferior)")
+        void shouldAccept_whenExactly(){
+//        Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .capacidad(1)
+                    .build();
+//        Act +Assert
+            assertThat(validator.validate(request)).isEmpty();
+        }
+        @Test
+        @DisplayName("Debe aceptar exactamente 1000")
+        void shouldAccept_whenExactly1000(){
+//        Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .capacidad(1000)
+                    .build();
+//        Act + Assert
+            assertThat(validator.validate(request)).isEmpty();
+        }
     }
 
-    @ParameterizedTest(name="capacidad={0} debe fallar (max=1000)")
-    @ValueSource(ints={1001,5000})
-    @DisplayName("Debe falar cuando supere 1000")
-    void shouldFail_whenAboveMax(int capacidadInvalida){
-//        Arrange
-        EspacioRequest request = validRequestBuilder()
-                .capacidad(capacidadInvalida)
-                .build();
-//        Act + Assert
-        assertThat(violationMessages(request))
-                .contains("La capacidad no puede superar 1000");
+    // =====================================================================
+    // estadoActual
+    // =====================================================================
+
+    @Nested
+    @DisplayName("estadoActual")
+    class EstadoActualValidation {
+        @Test
+        @DisplayName("Debe fallar cuando es nulo")
+        void shouldFail_whenNull(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .estadoActual(null)
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .containsExactly("El espacio actual es obligatorio");
+        }
+
+        @Test
+        @DisplayName("Debe aceptar todos los valores del enum")
+        void shouldAcceptAllEnumValues(){
+//          Act + Assert
+            for(EstadoEspacio estado : EstadoEspacio.values()){
+                EspacioRequest request = validRequestBuilder()
+                        .estadoActual(estado)
+                        .build();
+                assertThat(validator.validate(request))
+                        .as("El estado %s debe ser valido",estado)
+                        .isEmpty();
+            }
+        }
+    }
+
+    // =====================================================================
+    // activo
+    // =====================================================================
+    @Nested
+    @DisplayName("activo")
+    class ActivoValidation{
+        @Test
+        @DisplayName("Debe fallar cuando es nulo")
+        void shouldFail_whenNull(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .activo(null)
+                    .build();
+//            Act + Assert
+            assertThat(violationMessages(request))
+                    .containsExactly("El campo activo es obligatorio.");
+        }
+
+        @Test
+        @DisplayName("Debe aceptar true")
+        void shouldAcceptTrue(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .activo(true)
+                    .build();
+//            Act + Assert
+            assertThat(validator.validate(request)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Debe aceptar false")
+        void shouldAcceptFalse(){
+//            Arrange
+            EspacioRequest request = validRequestBuilder()
+                    .activo(false)
+                    .build();
+//            Act + Assert
+            assertThat(validator.validate(request)).isEmpty();
+        }
+    }
+
+    // =====================================================================
+    // Múltiples violaciones simultáneas
+    // =====================================================================
+
+    @Nested
+    @DisplayName("Debe reportar todos los campos inválidos a la vez")
+    class MultipleViolations{
+        @Test
+        @DisplayName("Debe reportar todos los campos inválidos a la vez")
+        void shouldReportAllInvalidFields() {
+//            Arrange - todos los campos inválidos
+            EspacioRequest request = EspacioRequest.builder()
+                    .nombreEspacio(null)
+                    .ubicacion(null)
+                    .capacidad(null)
+                    .estadoActual(null)
+                    .activo(null)
+                    .build();
+//            Act
+            Set<String> propiedades = violatedProperties(request);
+//            Assert
+            assertThat(propiedades)
+                    .as("Bean Validation evaluá todas las restricciones, " +
+                            "no se detiene en la primera")
+                    .containsExactlyInAnyOrder(
+                            "nombreEspacio",
+                            "ubicacion",
+                            "capacidad",
+                            "estadoActual",
+                            "activo"
+                    );
+
+        }
     }
 }
+
+
